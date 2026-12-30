@@ -1,0 +1,98 @@
+{
+  "started": "2026-12-30T10:00:51+00:00",
+  "dataset": {
+    "path": "data/pilot-v1",
+    "indicbench_version": "0.1.0",
+    "spec": {
+      "name": "pilot-v1",
+      "seed": 20261230,
+      "languages": [
+        "en",
+        "hi",
+        "bn"
+      ],
+      "tasks": {
+        "dsa": {
+          "easy": 2,
+          "medium": 3,
+          "hard": 4
+        },
+        "graph_sp": {
+          "easy": 8,
+          "medium": 10,
+          "hard": 12
+        },
+        "trank": {
+          "easy": 2,
+          "medium": 4,
+          "hard": 7
+        }
+      },
+      "items_per_cell": 25,
+      "mode": "direct",
+      "instruction_lang": "en"
+    },
+    "n_items": 225,
+    "n_prompts": 675,
+    "items_sha256": "5e2b7d2442c219263e5a0964b893a620dc5d51795a62b6e9963ff4570be40cc2",
+    "templates": {
+      "en": {
+        "sha256": "522efe0b781b5d6b67aec6c77b12e2b62a1248535069c1c68e46905a87233a2c",
+        "validation_status": "source"
+      },
+      "hi": {
+        "sha256": "12803466da657a8000b34f7b412bbf41a63970a47a76511ec9763397e342e064",
+        "validation_status": "pending_native_review"
+      },
+      "bn": {
+        "sha256": "44d529c9ee43a8006c4a39eb1e89fdd6b2cbf89203e8c65533caaf03f62da2be",
+        "validation_status": "pending_native_review"
+      }
+    }
+  },
+  "environment": {
+    "indicbench": "0.1.0",
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "numpy": "2.4.6",
+      "scipy": "1.16.3",
+      "pandas": "2.3.3",
+      "matplotlib": "3.10.6",
+      "httpx": "0.28.1",
+      "anthropic": "0.105.0"
+    }
+  },
+  "git": {
+    "commit": null,
+    "dirty": false
+  },
+  "models": {
+    "qwen2.5-3b": {
+      "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "parameters": "3.1B",
+      "quantization": "Q4_K_M",
+      "ollama_version": "0.40.26"
+    },
+    "llama3.2-3b": {
+      "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "parameters": "3.2B",
+      "quantization": "Q4_K_M",
+      "ollama_version": "0.40.26"
+    }
+  },
+  "sessions": [
+    {
+      "finished": "2026-12-30T10:30:54+00:00",
+      "seconds": 1803.4,
+      "new": 108,
+      "errors": 0
+    },
+    {
+      "finished": "2026-12-30T11:43:54+00:00",
+      "seconds": 4374.7,
+      "new": 108,
+      "errors": 0
+    }
+  ]
+}

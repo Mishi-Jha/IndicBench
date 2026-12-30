@@ -1,0 +1,37 @@
+language: en
+name: English
+provenance: source text, written for IndicBench
+validation_status: source
+tasks:
+  slt:
+    intro: "A merchant starts from $start with a capital of $w0. The merchant visits several people and writes every transaction in a ledger, but the wind has scattered the pages of the ledger, so the records below are not in the right order. Starting from $start, work out the order in which the merchant met these people, and calculate the merchant's wealth after each transaction."
+    record: "After finishing business with $src, the merchant went to $dst. $dst multiplied the merchant's wealth by $a and then added $b to it."
+    question: "What was the merchant's wealth after each transaction?"
+  dsa:
+    intro: "You are in a building with many rooms. Every room has keys, and each key takes you to a room."
+    record: "In room $src, if you use key $key, you go to room $dst."
+    question: "You start in room $start. You use the following keys in this order: $sequence. Which room are you in at the end?"
+  prdsa:
+    intro: "You are in a building with many rooms. Every room has keys, and each key takes you to one of two rooms with certain probabilities."
+    record: "In room $src, if you use key $key, you go to room $dst1 with probability $p1 or to room $dst2 with probability $p2."
+    question: "You start in room $start. You use the following keys in this order: $sequence. Which $k rooms are you most likely to be in at the end?"
+  graph_sp:
+    intro: "Here is a list of connections in a social network. Every connection works in both directions."
+    record_friend: "$u and $v are friends."
+    record_coworker: "$u and $v are coworkers."
+    record_neighbour: "$u and $v are neighbours."
+    record_classmate: "$u and $v are classmates."
+    record_relative: "$u and $v are relatives."
+    question: "What is the shortest chain of connections from $source to $target? List the people in order from $source to $target, including both $source and $target."
+  trank:
+    intro: "Several players took part in a tournament. Every player has a different strength, and the stronger player always wins. The results of the matches are given below."
+    record: "$winner defeated $loser."
+    question: "Rank all the players from strongest to weakest."
+instructions:
+  direct: "Give ONLY the final answer as one JSON object in this format: $format. $note Do not write any steps or explanation."
+  cot: "Solve the problem step by step, keeping the steps short. Then, on the last line, give the final answer as one JSON object in this format: $format. $note"
+  note_slt: "The list must contain exactly $n integers, one for each transaction in the correct order, and must not include the starting capital."
+  note_dsa: "Use the room name exactly as it is written above."
+  note_prdsa: "The list must contain exactly $k different room names, in any order."
+  note_graph_sp: "Use the names exactly as they are written above."
+  note_trank: "The list must contain every player exactly once."

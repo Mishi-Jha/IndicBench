@@ -1,0 +1,12 @@
+# Pilot dataset for ~3B local models answering without written reasoning.
+# Levels were set after a very small calibration on another seed (999); see report/LOG.md.
+name: pilot-v1
+seed: 20261230
+languages: [en, hi, bn]
+mode: direct
+instruction_lang: en        # XLGoBench's choice: only the puzzle text is translated
+items_per_cell: 25
+tasks:
+  dsa: {easy: 2, medium: 3, hard: 4}
+  graph_sp: {easy: 8, medium: 10, hard: 12}
+  trank: {easy: 2, medium: 4, hard: 7}

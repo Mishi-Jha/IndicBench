@@ -1,0 +1,16 @@
+# All five tasks, step-by-step reasoning, six levels: enough for the SMD curve analysis.
+# These ranges are a starting point for mid-size models. Calibrate them on English first,
+# so that accuracy runs from near 100% to near 0% for the models you test.
+# Before running: fix the dsa flaw described in report/REPORT.md, section 5.
+name: full-v1
+seed: 20261231
+languages: [en, hi, bn]
+mode: cot
+instruction_lang: en
+items_per_cell: 50
+tasks:
+  slt: {L1: 2, L2: 5, L3: 10, L4: 20, L5: 40, L6: 80}
+  dsa: {L1: 4, L2: 8, L3: 16, L4: 32, L5: 64, L6: 128}
+  prdsa: {L1: 4, L2: 6, L3: 9, L4: 14, L5: 20, L6: 30}
+  graph_sp: {L1: 10, L2: 20, L3: 40, L4: 70, L5: 110, L6: 160}
+  trank: {L1: 6, L2: 12, L3: 25, L4: 50, L5: 100, L6: 200}

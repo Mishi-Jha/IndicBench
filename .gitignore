@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+dist/
+build/
+# Large or private runs stay local; the reported pilot run is kept as evidence.
+runs/*
+!runs/pilot-v1/
