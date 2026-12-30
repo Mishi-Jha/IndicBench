@@ -12,8 +12,8 @@ and a first pilot with two small local models, Qwen2.5-3B and Llama-3.2-3B.
 **The pilot found no statistically significant gap between English and either language.** It is
 too small to rule one out: 36 puzzles per model can reliably detect only gaps of about 30
 points. One of its three tasks, the state automaton, was answered at chance level and says
-nothing about reasoning. That task is fixed in a new dataset version, `pilot-v2`, which has not
-been run yet. The Hindi and Bengali templates have not yet been checked by native
+nothing about reasoning, and the other two could be partly guessed. A new dataset version,
+`pilot-v3`, removes the shortcuts we found but has not been evaluated yet. The Hindi and Bengali templates have not yet been checked by native
 speakers. The pilot shows that the framework works and what a larger run must change; it is not
 evidence that these models reason equally well in all three languages.
 
@@ -64,11 +64,22 @@ IndicBench asks the same question with a focus on Indian languages:
 
 Every puzzle has exactly one correct answer by construction. All names are identifiers such as
 `K5552`, so no language benefits from familiar names. Compared with the paper, the automata are
-scaled down: two keys per room, and for `prdsa` three steps and the top 2 rooms instead of 8.
+scaled down: two keys per room, and for `prdsa` four steps and the top 2 rooms instead of 8.
 
-State-automaton puzzles are balanced so that two lazy answers, the starting room and the room
-behind the first key, are each right exactly as often as a random guess. The pilot below used
-`pilot-v1`, which was not balanced (section 5).
+Puzzles are generated so that known shortcuts do not solve them:
+
+- **State automaton:** answers are balanced, so the starting room and the room behind the first
+  key are each right exactly as often as a random guess.
+- **Tournament:** at most half of all pairs have met, and a puzzle is redrawn if reading order,
+  wins, losses, or wins minus losses could give the ranking under any way of breaking ties.
+- **Probabilistic automaton:** a puzzle is redrawn if any of four incomplete strategies could
+  name the right rooms, such as following only the likeliest path. The probabilities of
+  several paths into the same room must be added up.
+- **Shortest path:** at least 15 edges, so that at least two people stand between source and
+  target. The path grows by one step for every 5 further edges.
+- **Linear transforms:** at least 5 transactions.
+
+The pilot in section 4 used `pilot-v1`, which had none of these protections (section 5).
 
 ### 2.2 Equivalence across languages
 
@@ -319,6 +330,8 @@ Every shortest path in the pilot has exactly one person between source and targe
 levels differ only in the number of extra links, and this rule gets *better* at the "hard" level.
 
 For shortest path, the random guess names any of the other five people as the one in between.
+A guess that at least follows listed connections, a random walk that stops at the target, is
+right about 32% of the time. The rule therefore beats that guess only at 10 and 12 edges.
 
 In tournament ranking, the English advantage sits almost entirely in puzzles that reading order
 already solves. The table pools both models. "Reading order" means listing players by first
@@ -331,6 +344,25 @@ mention, or all winners and then all losers.
 
 So the lower Bengali score may reflect less use of a shortcut, not weaker reasoning. The
 samples are too small to decide.
+
+**The shortcuts are removed in `pilot-v3`.** It covers all five tasks at three levels, with 25
+puzzles per task and level, and asks for step-by-step answers because the puzzles are harder.
+The table shows the best result of any incomplete strategy we tried, over 2,000 new puzzles per
+level (1,000 for the probabilistic automaton).
+
+| Task | Levels | Rules screened out | Best remaining strategy | It is right (easy / medium / hard) |
+|---|---|---|---|---|
+| Linear transforms | 5 / 7 / 10 transactions | none needed | Take entries in the listed order | 1.1% / 0.1% / 0% |
+| State automaton | 6 / 8 / 10 rooms | balanced, see above | Name the most mentioned destination, or use only the first two keys | 29% / 22% / 19% |
+| Probabilistic automaton | 6 / 9 / 12 rooms | four, now 0% | Track only the two likeliest rooms after each key | 31% / 29% / 24% |
+| Shortest path | 15 / 20 / 25 edges | none needed | Random walk that stops at the target | 18% / 11% / 6% |
+| Tournament | 9 / 12 / 16 matches | five, now 0% | none found | 0% / 0% / 0% |
+
+A random guess among all rooms is right 17%, 13% and 10% of the time for the state automaton,
+and 7%, 3% and 2% for the probabilistic one. The remaining strategies for the probabilistic
+automaton and the shortest path do much of the intended work. Those for the state automaton do
+not, so its scores should be read against this table. Only strategies we thought of are
+covered.
 
 **The answer format was not the obstacle.** Every answer was parsed and none was cut off, so
 the wrong answers are wrong in content. In tournament ranking, some answers did not list each
@@ -356,8 +388,9 @@ cannot show that one causes the other.
    section 4.1. A gap that is not significant here has not been shown to be absent.
 3. **One task did not work.** In `pilot-v1`, the state automaton rewards naming the starting room
    (section 5). The corrected version has not been run on any model.
-4. **All pilot tasks can be partly guessed.** See the shortcut tables in section 5. `pilot-v2`
-   corrects only the state automaton.
+4. **All pilot tasks can be partly guessed.** See the shortcut tables in section 5. `pilot-v3`
+   removes the shortcuts we found, but its difficulty has not been calibrated and it has not
+   been evaluated.
 5. **Two small, quantised models.** The results say nothing about larger models or about models
    trained for Indian languages, such as Sarvam's.
 6. **Answer-only prompts.** The models had to answer without written reasoning, which favours
@@ -373,10 +406,9 @@ cannot show that one causes the other.
 
 ## 7. Next steps
 
-1. Correct the other tasks before any further run. Tournament ranking needs puzzles that reading
-   order and win counts do not solve; shortest path needs longer paths at higher levels; the
-   probabilistic automaton needs puzzles where the likeliest single path is not enough; linear
-   transforms should start at about 5 transactions.
+1. Choose stronger models for `pilot-v3`, calibrate its levels on English, then run it. In a
+   live check with one separate puzzle per task at the easy level, in all three languages,
+   Qwen2.5-3B got 1 of 15 answers right. A model that close to zero cannot show a gap.
 2. Have two native speakers per language complete the [review sheets](audit/).
 3. Run `configs/dataset_full.yaml` (five tasks, six levels, 50 items per cell, step-by-step
    reasoning) on larger models, after calibrating the levels on English.

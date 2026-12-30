@@ -35,10 +35,16 @@ class GraphSP(Task):
     answer_format = '{"path": ["X0001", "X0002", ...]}'
     complexity_measure = "number of edges"
 
-    def generate(self, complexity: int, rng: random.Random) -> Puzzle:
-        """Backbone of length d, bypass chains of length d + 1, then safe noise edges."""
-        if complexity < 8:
-            raise ValueError("graph_sp needs complexity >= 8 edges")
+    def generate(self, complexity: int, rng: random.Random, allow_short: bool = False) -> Puzzle:
+        """Backbone of length d, bypass chains of length d + 1, then safe noise edges.
+
+        Below 15 edges d is 2, so the answer is one person between source and target and the
+        source's best-connected contact is often right. `allow_short` permits this and is
+        needed only to regenerate pilot-v1 and pilot-v2.
+        """
+        minimum = 8 if allow_short else 15
+        if complexity < minimum:
+            raise ValueError(f"graph_sp needs complexity >= {minimum} edges")
         d = max(2, complexity // 5)
         for _ in range(200):
             ids = make_ids((d + 1) + N_CHAINS * d, rng)

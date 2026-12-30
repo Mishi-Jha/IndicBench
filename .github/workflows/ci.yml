@@ -12,12 +12,14 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev,anthropic]"
-      - run: ruff check src tests
-      - run: ruff format --check src tests
+      - run: ruff check src tests scripts
+      - run: ruff format --check src tests scripts
       - run: pytest -q
       - name: Committed datasets must regenerate byte for byte
         run: |
           indicbench generate configs/dataset_pilot.yaml --out /tmp/data
           indicbench generate configs/dataset_pilot_v2.yaml --out /tmp/data
+          indicbench generate configs/dataset_pilot_v3.yaml --out /tmp/data
           cmp data/pilot-v1/items.jsonl /tmp/data/pilot-v1/items.jsonl
           cmp data/pilot-v2/items.jsonl /tmp/data/pilot-v2/items.jsonl
+          cmp data/pilot-v3/items.jsonl /tmp/data/pilot-v3/items.jsonl

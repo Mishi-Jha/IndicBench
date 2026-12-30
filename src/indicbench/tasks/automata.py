@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from fractions import Fraction
 from typing import Any
 
@@ -92,11 +92,21 @@ class PrDSA(Task):
     answer_format = '{"states": ["X0001", "X0002", ...]}'
     complexity_measure = "number of rooms"
     top_k = 2
-    sequence_length = 3
 
-    def generate(self, complexity: int, rng: random.Random) -> Puzzle:
-        if complexity < 4:
-            raise ValueError("prdsa needs complexity >= 4")
+    def generate(
+        self,
+        complexity: int,
+        rng: random.Random,
+        screened: bool = True,
+        sequence_length: int = 4,
+    ) -> Puzzle:
+        """Redraw puzzles that `solved_by_shortcut` accepts, so that the probabilities of
+        different paths into the same room have to be added up. No released dataset uses
+        `screened=False`; it exists to measure what the screening changes.
+        """
+        minimum = 6 if screened else 4
+        if complexity < minimum:
+            raise ValueError(f"prdsa needs complexity >= {minimum}")
         for _ in range(1000):
             rooms = make_ids(complexity, rng)
             records = []
@@ -115,7 +125,7 @@ class PrDSA(Task):
                             "p2": f"0.{10 - p}",
                         }
                     )
-            sequence = _sequence(self.sequence_length, rng)
+            sequence = _sequence(sequence_length, rng)
             params = {
                 "start": rng.choice(rooms),
                 "sequence": ", ".join(map(str, sequence)),
@@ -125,8 +135,50 @@ class PrDSA(Task):
             # The top-k set must be unique: no tie across the cut.
             if len(ranked) > self.top_k and ranked[self.top_k - 1][1] > ranked[self.top_k][1]:
                 answer = sorted(room for room, _ in ranked[: self.top_k])
+                if screened and self.solved_by_shortcut(params, records, answer):
+                    continue
                 return Puzzle(self.name, complexity, params, shuffled(records, rng), answer, rooms)
         raise RuntimeError("could not build a prdsa puzzle with a unique top-k set")
+
+    @staticmethod
+    def shortcut_scores(params: dict, records: list[dict]) -> dict[str, dict[str, Fraction | int]]:
+        """Score per room under four incomplete strategies, each naming its top rooms."""
+        table = {
+            (r["src"], str(r["key"])): [
+                (r["dst1"], Fraction(r["p1"])),
+                (r["dst2"], Fraction(r["p2"])),
+            ]
+            for r in records
+        }
+        keys, room = params["sequence"].split(", "), params["start"]
+        for key in keys[:-1]:
+            room = max(table[room, key], key=lambda exit_: exit_[1])[0]
+        paths = [(params["start"], Fraction(1))]
+        for key in keys:
+            paths = [(d, mass * p) for at, mass in paths for d, p in table[at, key]]
+        best_path: dict[str, Fraction] = defaultdict(Fraction)
+        for end, mass in paths:
+            best_path[end] = max(best_path[end], mass)
+        popularity: dict[str, Fraction] = defaultdict(Fraction)
+        for (_, key), exits in table.items():
+            if key == keys[-1]:
+                for d, p in exits:
+                    popularity[d] += p
+        return {
+            "likeliest step each time, then both exits": {d: 1 for d, _ in table[room, keys[-1]]},
+            "ends of the likeliest single paths": dict(best_path),
+            "count paths, ignore probabilities": dict(Counter(d for d, _ in paths)),
+            "last key only, from any room": dict(popularity),
+        }
+
+    @classmethod
+    def solved_by_shortcut(cls, params: dict, records: list[dict], answer: list[str]) -> bool:
+        """Whether a shortcut could name `answer`, however it breaks ties."""
+        for scores in cls.shortcut_scores(params, records).values():
+            rest = [score for room, score in scores.items() if room not in answer]
+            if min(scores.get(room, 0) for room in answer) >= max(rest, default=0):
+                return True
+        return False
 
     @staticmethod
     def _ranked(params: dict, records: list[dict]) -> list[tuple[str, Fraction]]:

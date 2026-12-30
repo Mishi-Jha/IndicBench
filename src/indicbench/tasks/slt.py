@@ -18,9 +18,13 @@ class SLT(Task):
     answer_format = '{"chain": [v1, v2, ...]}'
     complexity_measure = "number of transactions"
 
-    def generate(self, complexity: int, rng: random.Random) -> Puzzle:
-        if complexity < 1:
-            raise ValueError("slt needs complexity >= 1")
+    def generate(self, complexity: int, rng: random.Random, allow_short: bool = False) -> Puzzle:
+        """Below 5 transactions, taking the entries in the listed order is right too often
+        (51% with 2, 16% with 3, 4% with 4), so `allow_short` is needed to go there.
+        """
+        minimum = 1 if allow_short else 5
+        if complexity < minimum:
+            raise ValueError(f"slt needs complexity >= {minimum}")
         ids = make_ids(complexity + 1, rng)
         w0 = wealth = rng.randint(1, LIMIT)
         steps, chain = [], []

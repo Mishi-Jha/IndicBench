@@ -1,0 +1,15 @@
+# All five tasks, with the shortcuts found in pilot-v1 and pilot-v2 removed (report/REPORT.md,
+# section 5). The puzzles are harder than before, so models may write out their steps.
+# The levels have not been calibrated: pilot them on English before a long run.
+name: pilot-v3
+seed: 20261232
+languages: [en, hi, bn]
+mode: cot
+instruction_lang: en
+items_per_cell: 25
+tasks:
+  slt: {easy: 5, medium: 7, hard: 10}
+  dsa: {easy: 6, medium: 8, hard: 10}
+  prdsa: {easy: 6, medium: 9, hard: 12}
+  graph_sp: {easy: 15, medium: 20, hard: 25}
+  trank: {easy: 9, medium: 12, hard: 16}

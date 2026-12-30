@@ -1,0 +1,18 @@
+# These 3B models are too weak for a useful result: in a small check, Qwen2.5-3B got 1 of 15
+# easy answers right. Use stronger ones; run_full.example.yaml shows the other providers.
+name: pilot-v3
+dataset: data/pilot-v3
+concurrency: 1              # local CPU inference
+models:
+  - name: qwen2.5-3b
+    provider: ollama
+    model: qwen2.5:3b
+    temperature: 0
+    max_tokens: 2048
+    num_ctx: 8192
+  - name: llama3.2-3b
+    provider: ollama
+    model: llama3.2:latest
+    temperature: 0
+    max_tokens: 2048
+    num_ctx: 8192

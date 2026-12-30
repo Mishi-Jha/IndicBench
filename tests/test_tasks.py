@@ -5,9 +5,10 @@ import pytest
 from indicbench.dataset import DatasetSpec, build_items, load_dataset, validate_items, write_dataset
 from indicbench.render import LANGUAGES, flat_templates, render, template_problems
 from indicbench.tasks import TASKS, Puzzle, get_task
+from indicbench.tasks.tournament import solved_by_shortcut
 
-LEVELS = {"slt": (1, 5, 30), "dsa": (4, 6, 40), "prdsa": (4, 8, 20), "graph_sp": (8, 17, 60, 160),
-          "trank": (2, 3, 4, 7, 60)}  # fmt: skip
+LEVELS = {"slt": (5, 9, 30), "dsa": (4, 6, 40), "prdsa": (6, 9, 20), "graph_sp": (15, 17, 60, 160),
+          "trank": (9, 10, 16, 60)}  # fmt: skip
 
 
 @pytest.mark.parametrize("name", sorted(TASKS))
@@ -61,6 +62,48 @@ def test_pilot_v1_flaw_is_reproduced_only_on_request():
         dsa.generate(3, random.Random(0))
 
 
+def test_tournament_shortcuts_are_recognised():
+    def check(*matches):
+        records = [{"winner": w, "loser": l} for w, l in matches]
+        return solved_by_shortcut(["A", "B", "C", "D", "E", "F"], records)
+
+    path = ["AB", "BC", "CD", "DE", "EF"]
+    assert check(*path)  # reading order
+    assert check("EF", "CD", "AB", "DE", "BC")  # counts allow the right order once ties are broken
+    # C has the most wins, D the most losses, and reading order starts in the wrong place.
+    assert not check("EF", "CD", "AB", "DE", "BC", "CE", "CF", "BD", "AD")
+
+
+def test_screened_puzzles_defeat_the_shortcuts():
+    trank, prdsa = get_task("trank"), get_task("prdsa")
+    for seed in range(100):
+        p = trank.generate(9, random.Random(seed))
+        assert not solved_by_shortcut(p.answer, p.records)
+        p = prdsa.generate(6, random.Random(seed))
+        assert not prdsa.solved_by_shortcut(p.params, p.records, p.answer)
+
+
+@pytest.mark.parametrize(
+    "task, level, options",
+    [
+        ("slt", 4, {"allow_short": True}),
+        ("graph_sp", 14, {"allow_short": True}),
+        ("trank", 8, {"screened": False}),
+        ("prdsa", 5, {"screened": False}),
+    ],
+)
+def test_guessable_levels_exist_only_on_request(task, level, options):
+    with pytest.raises(ValueError, match=">="):
+        get_task(task).generate(level, random.Random(0))
+    puzzle = get_task(task).generate(level, random.Random(0), **options)
+    assert get_task(task).solve(puzzle) == puzzle.answer
+
+
+def test_shortest_paths_grow_with_the_level():
+    lengths = [len(get_task("graph_sp").generate(n, random.Random(0)).answer) for n in (15, 20, 25)]
+    assert lengths == [4, 5, 6]
+
+
 def test_options_for_an_absent_task_are_refused():
     with pytest.raises(ValueError, match="task_options"):
         DatasetSpec.from_dict({**SPEC, "task_options": {"dsa": {"balanced": False}}})
@@ -94,14 +137,14 @@ def test_native_and_english_instructions():
 
 
 SPEC = {"name": "t", "seed": 5, "languages": ["en", "hi", "bn"], "items_per_cell": 3,
-        "tasks": {"slt": {"easy": 2, "hard": 5}, "graph_sp": {"easy": 8}}}  # fmt: skip
+        "tasks": {"slt": {"easy": 5, "hard": 7}, "graph_sp": {"easy": 15}}}  # fmt: skip
 
 
 def test_dataset_is_reproducible_and_items_do_not_depend_on_each_other(tmp_path):
     first = write_dataset(DatasetSpec.from_dict(SPEC), tmp_path / "a")
     again = write_dataset(DatasetSpec.from_dict(SPEC), tmp_path / "b")
     assert first["items_sha256"] == again["items_sha256"]
-    fewer = DatasetSpec.from_dict({**SPEC, "tasks": {"graph_sp": {"easy": 8}}})
+    fewer = DatasetSpec.from_dict({**SPEC, "tasks": {"graph_sp": {"easy": 15}}})
     full = {i["item_id"]: i for i in load_dataset(tmp_path / "a")[0]}
     assert all(full[i["item_id"]] == i for i in build_items(fewer))
 

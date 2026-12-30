@@ -7,7 +7,9 @@ mode: direct
 instruction_lang: en        # XLGoBench's choice: only the puzzle text is translated
 items_per_cell: 25
 task_options:
-  dsa: {balanced: false}  # known flaw, kept to reproduce this version; use pilot-v2 instead
+  dsa: {balanced: false}  # known flaws, kept to reproduce this version; use pilot-v3
+  graph_sp: {allow_short: true}
+  trank: {screened: false}
 tasks:
   dsa: {easy: 2, medium: 3, hard: 4}
   graph_sp: {easy: 8, medium: 10, hard: 12}

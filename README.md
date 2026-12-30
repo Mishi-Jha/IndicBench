@@ -16,10 +16,10 @@ Decisions and problems are logged by date in [report/LOG.md](report/LOG.md).
 > The review sheets are in [report/audit/](report/audit/).
 
 **Pilot result:** with two 3B models and 36 puzzles each, no gap to English was statistically
-significant. The pilot could only have detected gaps of about 30 points, and one of its three
-tasks turned out to reward guessing. See the report before citing any number. That task is
-fixed in the `pilot-v2` dataset, which has not been run yet. The other two can also be partly
-guessed at these low levels, so `pilot-v2` needs further changes before use.
+significant. The pilot could only have detected gaps of about 30 points, and all three of its
+tasks turned out to be partly guessable. See the report before citing any number. The
+`pilot-v3` dataset removes the shortcuts we found and covers all five tasks. It has not been
+evaluated yet.
 
 ## Tasks
 
@@ -42,9 +42,9 @@ Python 3.10 or later.
 pip install -e ".[dev]"
 pytest
 
-indicbench generate configs/dataset_pilot_v2.yaml   # -> data/pilot-v2/
-indicbench validate data/pilot-v2                # re-solves every puzzle
-indicbench run configs/run_pilot_v2.yaml --name my-run --limit 36   # needs Ollama and both models
+indicbench generate configs/dataset_pilot_v3.yaml   # -> data/pilot-v3/
+indicbench validate data/pilot-v3                # re-solves every puzzle
+indicbench run configs/run_pilot_v3.yaml --name my-run --limit 30   # needs Ollama and both models
 indicbench analyze runs/my-run                   # -> metrics/*.csv, figures/*.png
 indicbench report runs/my-run                    # puts this run's tables in the report
 ```
@@ -87,8 +87,9 @@ raw responses, so a scoring change never needs new inference. `indicbench list` 
 
 ```
 configs/            dataset and run specifications
-data/pilot-v1/      the dataset behind the reported pilot; one task is flawed
-data/pilot-v2/      fixes one task; the others still have shortcuts (see the log)
+data/pilot-v1/      the dataset behind the reported pilot; can be partly guessed
+data/pilot-v2/      fixes one task only; superseded, never evaluated
+data/pilot-v3/      current version: five tasks, shortcuts removed
 report/             research report, log, figures, translation review sheets
 scripts/            shortcut audit
 runs/pilot-v1/      raw responses, metrics and figures behind the reported results

@@ -2,11 +2,16 @@
 
 A rule that skips the intended reasoning should do no better than a random valid answer.
 No model is involved. Usage: python scripts/shortcut_audit.py TASK LEVEL [LEVEL ...] [-n N]
+Levels and puzzles that the generators now refuse need --options, for example
+  trank 2 4 7 --options '{"screened": false}'
+  graph_sp 8 10 12 --options '{"allow_short": true}'
+  prdsa 4 6 --options '{"screened": false, "sequence_length": 3}'
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import random
 from collections import Counter, defaultdict
 from math import comb, factorial
@@ -65,42 +70,37 @@ def prdsa(p: Puzzle, rng: random.Random) -> dict:
         r = rows[room, key]
         return [r["dst1"], r["dst2"]]
 
-    def likelier(room, key):
-        r = rows[room, key]
-        return r["dst1"] if float(r["p1"]) >= float(r["p2"]) else r["dst2"]
-
-    room = start
-    for key in keys[:-1]:
-        room = likelier(room, key)
-    mentions, weight = Counter(), Counter()
+    mentions = Counter()
     reachable, two = {start}, {start}
     for i, key in enumerate(keys):
         reachable = {d for x in reachable for d in pair(x, key)}
         if i < 2:
             two = {d for x in two for d in pair(x, key)}
     for r in p.records:
-        for d, q in ((r["dst1"], r["p1"]), (r["dst2"], r["p2"])):
-            mentions[d] += 1
-            if str(r["key"]) == keys[-1]:
-                weight[d] += float(q)
-    paths = Counter({start: 1})
+        mentions.update((r["dst1"], r["dst2"]))
+    beam = {start: 1.0}  # keep only the two likeliest rooms after every key
     for key in keys:
-        paths_next = Counter()
-        for x, n in paths.items():
-            for d in pair(x, key):
-                paths_next[d] += n
-        paths = paths_next
+        mass = Counter()
+        for x, m in beam.items():
+            r = rows[x, key]
+            mass[r["dst1"]] += m * float(r["p1"])
+            mass[r["dst2"]] += m * float(r["p2"])
+        beam = dict(mass.most_common(2))
     guesses = {
         "RANDOM": rng.sample(p.entities, 2),
         "first key only": pair(start, keys[0]),
         "last key from start": pair(start, keys[-1]),
-        "likeliest path, then both exits": pair(room, keys[-1]),
-        "ignore probabilities, count paths": [d for d, _ in paths.most_common(2)],
         "most mentioned rooms": [d for d, _ in mentions.most_common(2)],
-        "last key's likeliest rooms": [d for d, _ in weight.most_common(2)],
+        "track only the two likeliest rooms": list(beam),
         "random reachable rooms": rng.sample(sorted(reachable), 2),
     }
-    return {k: sorted(v) for k, v in guesses.items()}
+    return {
+        **{k: sorted(v) for k, v in guesses.items()},
+        **{
+            rule: sorted(sorted(scores, key=lambda room: -scores[room])[:2])
+            for rule, scores in get_task("prdsa").shortcut_scores(p.params, p.records).items()
+        },
+    }
 
 
 def graph_sp(p: Puzzle, rng: random.Random) -> dict:
@@ -109,12 +109,20 @@ def graph_sp(p: Puzzle, rng: random.Random) -> dict:
     for r in p.records:
         near[r["u"]].append(r["v"])
         near[r["v"]].append(r["u"])
-    walk = [s]  # nearest unvisited neighbour with the most links, stop at the target
-    while walk[-1] != t:
-        options = [v for v in near[walk[-1]] if v not in walk]
-        if not options:
-            break
-        walk.append(t if t in options else max(options, key=lambda v: len(near[v])))
+
+    def walk(origin, goal, choose):
+        """Unvisited contact picked by `choose`; go to the goal as soon as it is a contact."""
+        path = [origin]
+        while path[-1] != goal:
+            options = [v for v in near[path[-1]] if v not in path]
+            if not options:
+                break
+            path.append(goal if goal in options else choose(options))
+        return path
+
+    def hub(options):
+        return max(options, key=lambda v: len(near[v]))
+
     return {
         "direct link": [s, t],
         "source, its first listed contact, target": [s, near[s][0], t],
@@ -124,7 +132,10 @@ def graph_sp(p: Puzzle, rng: random.Random) -> dict:
             max((v for v in near[s] if v != t), key=lambda v: len(near[v])),
             t,
         ],
-        "greedy walk by number of links": walk,
+        "RANDOM walk": walk(s, t, rng.choice),
+        "walk to the first listed contact": walk(s, t, lambda options: options[0]),
+        "walk to the best-connected contact": walk(s, t, hub),
+        "the same, from the target": walk(t, s, hub)[::-1],
     }
 
 
@@ -160,12 +171,15 @@ def main() -> None:
     parser.add_argument("task", choices=RULES)
     parser.add_argument("levels", type=int, nargs="+")
     parser.add_argument("-n", type=int, default=2000)
+    parser.add_argument("--options", type=json.loads, default={}, help="generator options, JSON")
     args = parser.parse_args()
     task = get_task(args.task)
     for level in args.levels:
         hits, sizes, lengths = Counter(), Counter(), Counter()
         for i in range(args.n):
-            puzzle = task.generate(level, random.Random(f"audit|{args.task}|{level}|{i}"))
+            puzzle = task.generate(
+                level, random.Random(f"audit|{args.task}|{level}|{i}"), **args.options
+            )
             sizes[len(puzzle.entities)] += 1
             if isinstance(puzzle.answer, list):
                 lengths[len(puzzle.answer)] += 1

@@ -1,3 +1,5 @@
+# Superseded by pilot-v3: graph_sp and trank can still be partly guessed at these levels.
+#
 # pilot-v1 with the state-automaton flaw fixed: the starting room and the room behind the
 # first key are now right only as often as a random guess. The levels with 2 and 3
 # rooms are gone, because walks that small can be guessed. The seed is unchanged, so the
@@ -8,6 +10,9 @@ languages: [en, hi, bn]
 mode: direct
 instruction_lang: en
 items_per_cell: 25
+task_options:                 # known flaws, kept to reproduce this version
+  graph_sp: {allow_short: true}
+  trank: {screened: false}
 tasks:
   dsa: {easy: 4, medium: 6, hard: 8}
   graph_sp: {easy: 8, medium: 10, hard: 12}

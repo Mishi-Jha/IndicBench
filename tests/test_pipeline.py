@@ -22,6 +22,7 @@ def config(tmp_path):
         "seed": 1,
         "languages": ["en", "hi", "bn"],
         "items_per_cell": 40,
+        "task_options": {"slt": {"allow_short": True}},
         "tasks": {"slt": {"easy": 2, "medium": 4, "hard": 7, "expert": 11}},
     }
     write_dataset(DatasetSpec.from_dict(spec), tmp_path / "d")

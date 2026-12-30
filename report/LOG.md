@@ -95,3 +95,29 @@ Rules that skip the intended reasoning were scored on new puzzles with
 - In the pilot, the English advantage in tournament ranking is concentrated in puzzles that
   reading order solves. The report now says so.
 - Generators and datasets are unchanged. The next version should fix these points together.
+
+## 2026-12-30: dataset pilot-v3
+
+- **Tournament.** Fewer matches per player (at most half of all pairs meet), and puzzles are
+  redrawn if reading order or a win/loss count could give the ranking under any tie-break. The
+  minimum is 9 matches, because with 6 matches only 2 distinct tournaments survive.
+- **Probabilistic automaton.** A longer sequence was not enough: with 4 keys and no screening,
+  the ends of the two likeliest paths were still right about 75% of the time. Puzzles are now
+  redrawn if any of four incomplete strategies could solve them.
+- **Bug caught by a test.** The first version compared one answer per strategy, before the
+  facts were shuffled. Ties then broke differently afterwards, and some guessable puzzles got
+  through. Both screens now reject a puzzle if any tie-break would succeed.
+- **Shortest path.** The minimum is 15 edges; no screening was needed. A random walk that stops at
+  the target is right 18% of the time there, more often than the walk through well-connected
+  contacts (12%). The same baseline is about 32% at the old levels, so the earlier audit
+  overstated that rule at 8 edges.
+- **Linear transforms.** The minimum is 5 transactions.
+- **State automaton.** The generator is unchanged, but the levels rise from 4, 6 and 8 rooms to
+  6, 8 and 10, because using only two keys was right 45% of the time with 4 rooms.
+- Step-by-step prompts replace answer-only prompts, since the puzzles are harder.
+- `pilot-v1` and `pilot-v2` still regenerate byte for byte through options in their
+  configurations. `dataset_full.yaml` was moved to levels the new generators accept.
+- **Live check.** Qwen2.5-3B answered one puzzle per task at the easy level in all three
+  languages (separate seed 999, not part of the dataset). It got 1 of 15 right. 14 answers were
+  parsed; one listed paths until it hit the 2,048-token limit. The pipeline works, but this
+  model is too weak for `pilot-v3`. This is far too little data to compare languages.
