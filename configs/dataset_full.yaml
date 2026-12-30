@@ -1,7 +1,6 @@
 # All five tasks, step-by-step reasoning, six levels: enough for the SMD curve analysis.
 # These ranges are a starting point for mid-size models. Calibrate them on English first,
 # so that accuracy runs from near 100% to near 0% for the models you test.
-# Before running: fix the dsa flaw described in report/REPORT.md, section 5.
 name: full-v1
 seed: 20261231
 languages: [en, hi, bn]

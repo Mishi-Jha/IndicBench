@@ -8,8 +8,9 @@ import json
 import random
 from collections import Counter
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Any
 
 from . import __version__
 from .render import LANGUAGES, flat_templates, load_templates, render, template_hash
@@ -26,6 +27,7 @@ class DatasetSpec:
     items_per_cell: int
     mode: str = "direct"
     instruction_lang: str = "en"
+    task_options: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, data: dict) -> DatasetSpec:
@@ -34,6 +36,8 @@ class DatasetSpec:
             raise ValueError("English is the reference language and must be included")
         for lang in spec.languages:
             load_templates(lang)
+        if unknown := spec.task_options.keys() - spec.tasks.keys():
+            raise ValueError(f"task_options for tasks not in the dataset: {sorted(unknown)}")
         for task, levels in spec.tasks.items():
             get_task(task)
             if len(set(levels.values())) != len(levels):
@@ -49,12 +53,11 @@ def item_rng(seed: int, task: str, complexity: int, index: int) -> random.Random
 
 def build_items(spec: DatasetSpec) -> Iterator[dict]:
     for task_name, levels in spec.tasks.items():
-        task = get_task(task_name)
+        task, options = get_task(task_name), spec.task_options.get(task_name, {})
         for difficulty, complexity in levels.items():
             for index in range(spec.items_per_cell):
-                puzzle = task.generate(
-                    complexity, item_rng(spec.seed, task_name, complexity, index)
-                )
+                rng = item_rng(spec.seed, task_name, complexity, index)
+                puzzle = task.generate(complexity, rng, **options)
                 yield {
                     "item_id": f"{task_name}-c{complexity}-{index:03d}",
                     "task": task_name,

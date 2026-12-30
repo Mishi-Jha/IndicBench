@@ -33,7 +33,7 @@ class Task(ABC):
 
     @abstractmethod
     def generate(self, complexity: int, rng: random.Random) -> Puzzle:
-        """Build one puzzle. Must have a unique answer."""
+        """Build one puzzle with a unique answer. Subclasses may add keyword options."""
 
     @abstractmethod
     def solve(self, puzzle: Puzzle) -> Any:

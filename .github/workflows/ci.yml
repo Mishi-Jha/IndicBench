@@ -15,7 +15,9 @@ jobs:
       - run: ruff check src tests
       - run: ruff format --check src tests
       - run: pytest -q
-      - name: Committed dataset must regenerate byte for byte
+      - name: Committed datasets must regenerate byte for byte
         run: |
           indicbench generate configs/dataset_pilot.yaml --out /tmp/data
+          indicbench generate configs/dataset_pilot_v2.yaml --out /tmp/data
           cmp data/pilot-v1/items.jsonl /tmp/data/pilot-v1/items.jsonl
+          cmp data/pilot-v2/items.jsonl /tmp/data/pilot-v2/items.jsonl

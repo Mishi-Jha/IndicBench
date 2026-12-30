@@ -12,7 +12,8 @@ and a first pilot with two small local models, Qwen2.5-3B and Llama-3.2-3B.
 **The pilot found no statistically significant gap between English and either language.** It is
 too small to rule one out: 36 puzzles per model can reliably detect only gaps of about 30
 points. One of its three tasks, the state automaton, was answered at chance level and says
-nothing about reasoning. The Hindi and Bengali templates have not yet been checked by native
+nothing about reasoning. That task is fixed in a new dataset version, `pilot-v2`, which has not
+been run yet. The Hindi and Bengali templates have not yet been checked by native
 speakers. The pilot shows that the framework works and what a larger run must change; it is not
 evidence that these models reason equally well in all three languages.
 
@@ -64,6 +65,10 @@ IndicBench asks the same question with a focus on Indian languages:
 Every puzzle has exactly one correct answer by construction. All names are identifiers such as
 `K5552`, so no language benefits from familiar names. Compared with the paper, the automata are
 scaled down: two keys per room, and for `prdsa` three steps and the top 2 rooms instead of 8.
+
+State-automaton puzzles are balanced so that two lazy answers, the starting room and the room
+behind the first key, are each right exactly as often as a random guess. The pilot below used
+`pilot-v1`, which was not balanced (section 5).
 
 ### 2.2 Equivalence across languages
 
@@ -269,8 +274,23 @@ to +8.3 points (Llama, Bengali). The smallest Holm-adjusted p-value for the pool
 72 answers were correct, where random guessing would give 26. Qwen named the *starting* room in
 all 12 Hindi and all 12 Bengali items, and in 8 of 12 English ones. The starting room was the
 right answer in 6 of these 12 puzzles, so this habit alone scores 50%. That is why Qwen appears
-to do *better* in Hindi and Bengali on this task. The flaw is in our design: the generator
-allows the walk to end where it began.
+to do *better* in Hindi and Bengali on this task. The flaw is in our design: with 2 rooms, a
+walk always ended in the starting room, and with 3 rooms the first key alone gave the answer in
+about two thirds of the puzzles.
+
+**The task is fixed in `pilot-v2`.** Simply excluding walks that return to the start did not
+work: with 3 rooms, the first key alone was then right in 22 of 25 puzzles. `pilot-v2` balances
+the answers instead, and uses 4, 6 and 8 rooms. The table shows how often simple rules find the
+right answer over 3,000 generated puzzles per level.
+
+| Rooms | Random guess | Starting room | First key only | Last key only | First two keys only |
+|---|---|---|---|---|---|
+| 4 | 25% | 24% | 24% | 35% | 45% |
+| 6 | 17% | 16% | 16% | 24% | 27% |
+| 8 | 13% | 13% | 13% | 19% | 23% |
+
+Some advantage remains for models that follow only part of the key sequence, mostly with 4
+rooms, so scores on this task should be compared with this table and not only with chance.
 
 **Without that task, Bengali is lowest for both models.** On the other two tasks together (24
 puzzles per model), accuracy was:
@@ -305,7 +325,8 @@ cannot show that one causes the other.
    names side by side, while Hindi separates them with "ने".
 2. **The pilot is small.** It has 4 items per task, level and language. See the power figures in
    section 4.1. A gap that is not significant here has not been shown to be absent.
-3. **One task did not work.** The state automaton rewards naming the starting room (section 5).
+3. **One task did not work.** In `pilot-v1`, the state automaton rewards naming the starting room
+   (section 5). The corrected version has not been run on any model.
 4. **Two small, quantised models.** The results say nothing about larger models or about models
    trained for Indian languages, such as Sarvam's.
 5. **Answer-only prompts.** The models had to answer without written reasoning, which favours
@@ -321,8 +342,7 @@ cannot show that one causes the other.
 
 ## 7. Next steps
 
-1. Exclude state-automaton puzzles that end in the starting room. This changes the dataset, so it
-   needs a new dataset version.
+1. Run the corrected pilot dataset (`configs/run_pilot_v2.yaml`).
 2. Have two native speakers per language complete the [review sheets](audit/).
 3. Run `configs/dataset_full.yaml` (five tasks, six levels, 50 items per cell, step-by-step
    reasoning) on larger models, after calibrating the levels on English.

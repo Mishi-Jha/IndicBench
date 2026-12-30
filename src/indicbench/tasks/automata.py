@@ -24,9 +24,38 @@ class DSA(Task):
     answer_format = '{"state": "X0001"}'
     complexity_measure = "number of rooms (= length of the key sequence)"
 
-    def generate(self, complexity: int, rng: random.Random) -> Puzzle:
-        if complexity < 2:
-            raise ValueError("dsa needs complexity >= 2")
+    def generate(self, complexity: int, rng: random.Random, balanced: bool = True) -> Puzzle:
+        """Two lazy answers, the starting room and the room behind the first key, are each
+        right with probability 1/n, the same as a random guess among n rooms.
+
+        Without balancing, short walks favour them strongly: with 2 rooms and 2 keys the walk
+        always ends where it began. Excluding them instead would let a model gain by
+        elimination. Three rooms are refused because even balanced walks are then too easy to
+        shortcut: the last key alone gives the answer 63% of the time. `balanced=False` is
+        needed only to regenerate pilot-v1.
+        """
+        minimum = 4 if balanced else 2
+        if complexity < minimum:
+            raise ValueError(f"dsa needs complexity >= {minimum}")
+        if not balanced:
+            return self._draw(complexity, rng)
+        wanted = min(rng.randrange(complexity), 2)  # 0: start, 1: first step, 2: any other
+        while True:
+            puzzle = self._draw(complexity, rng)
+            start, first_step = self.lazy_answers(puzzle)
+            if wanted == {start: 0, first_step: 1}.get(puzzle.answer, 2):
+                return puzzle
+
+    @staticmethod
+    def lazy_answers(puzzle: Puzzle) -> tuple[str, str]:
+        """The starting room, and the room reached with the first key alone."""
+        start, key = puzzle.params["start"], puzzle.params["sequence"].split(", ")[0]
+        (first_step,) = [
+            r["dst"] for r in puzzle.records if r["src"] == start and str(r["key"]) == key
+        ]
+        return start, first_step
+
+    def _draw(self, complexity: int, rng: random.Random) -> Puzzle:
         rooms = make_ids(complexity, rng)
         table = {
             (room, key): rng.choice([r for r in rooms if r != room])

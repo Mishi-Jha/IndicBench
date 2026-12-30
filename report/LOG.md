@@ -58,3 +58,19 @@ Decisions, problems and dead ends, in order. Add new entries at the bottom.
 - A simulation showed that the bootstrap intervals are slightly too narrow with 4 items per
   cell (8% false alarms instead of 5%). The report tells readers to rely on the p-values.
 - More items were not added after seeing the null result, in keeping with the stopping rule.
+
+## 2026-12-30: state automaton fixed, dataset pilot-v2
+
+- The flaw was worse than first described. With 2 rooms and 2 keys, a walk always returns to
+  the starting room, so that level had one constant answer.
+- First attempt: reject walks that end in the starting room. Rejected after measuring it. With
+  3 rooms, the first key alone was then right in 22 of 25 puzzles, and a model could also gain
+  by ruling out one room.
+- Second attempt: balance the answers, so that the starting room and the first-step room are
+  each right with probability 1/n. This works, but with 3 rooms the last key alone was still
+  right 63% of the time, so the minimum is now 4 rooms.
+- `pilot-v2` uses 4, 6 and 8 rooms. Its graph and tournament items are identical to pilot-v1.
+- pilot-v1 still regenerates byte for byte, through the option `balanced: false`. Its results
+  stand as reported.
+- Lesson: score simple guessing rules on every new task before running models on it. This has
+  been done only for the state automaton so far.

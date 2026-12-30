@@ -17,7 +17,8 @@ Decisions and problems are logged by date in [report/LOG.md](report/LOG.md).
 
 **Pilot result:** with two 3B models and 36 puzzles each, no gap to English was statistically
 significant. The pilot could only have detected gaps of about 30 points, and one of its three
-tasks turned out to reward guessing. See the report before citing any number.
+tasks turned out to reward guessing. See the report before citing any number. That task is
+fixed in the `pilot-v2` dataset, which has not been run yet.
 
 ## Tasks
 
@@ -40,9 +41,9 @@ Python 3.10 or later.
 pip install -e ".[dev]"
 pytest
 
-indicbench generate configs/dataset_pilot.yaml   # -> data/pilot-v1/
-indicbench validate data/pilot-v1                # re-solves every puzzle
-indicbench run configs/run_pilot.yaml --name my-run --limit 36   # needs Ollama and both models
+indicbench generate configs/dataset_pilot_v2.yaml   # -> data/pilot-v2/
+indicbench validate data/pilot-v2                # re-solves every puzzle
+indicbench run configs/run_pilot_v2.yaml --name my-run --limit 36   # needs Ollama and both models
 indicbench analyze runs/my-run                   # -> metrics/*.csv, figures/*.png
 indicbench report runs/my-run                    # puts this run's tables in the report
 ```
@@ -85,7 +86,8 @@ raw responses, so a scoring change never needs new inference. `indicbench list` 
 
 ```
 configs/            dataset and run specifications
-data/pilot-v1/      the pilot dataset and its manifest
+data/pilot-v1/      the dataset behind the reported pilot; one task is flawed
+data/pilot-v2/      the corrected dataset; use this one
 report/             research report, log, figures, translation review sheets
 runs/pilot-v1/      raw responses, metrics and figures behind the reported results
 src/indicbench/     tasks/, templates/, models/, and the pipeline modules

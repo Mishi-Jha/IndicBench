@@ -6,7 +6,7 @@ from indicbench.dataset import DatasetSpec, build_items, load_dataset, validate_
 from indicbench.render import LANGUAGES, flat_templates, render, template_problems
 from indicbench.tasks import TASKS, Puzzle, get_task
 
-LEVELS = {"slt": (1, 5, 30), "dsa": (2, 6, 40), "prdsa": (4, 8, 20), "graph_sp": (8, 17, 60, 160),
+LEVELS = {"slt": (1, 5, 30), "dsa": (4, 6, 40), "prdsa": (4, 8, 20), "graph_sp": (8, 17, 60, 160),
           "trank": (2, 3, 4, 7, 60)}  # fmt: skip
 
 
@@ -40,6 +40,30 @@ def test_graph_solver_rejects_a_second_shortest_path():
         solve(puzzle("AB", "BD", "AC", "CD"))
     with pytest.raises(ValueError, match="unreachable"):
         solve(puzzle("AB"))
+
+
+@pytest.mark.parametrize("rooms", [4, 6, 8])
+def test_lazy_answers_score_no_better_than_chance(rooms):
+    dsa, n = get_task("dsa"), 1500
+    hits = [0, 0]
+    for seed in range(n):
+        puzzle = dsa.generate(rooms, random.Random(seed))
+        for i, guess in enumerate(dsa.lazy_answers(puzzle)):
+            hits[i] += guess == puzzle.answer
+    assert [h / n for h in hits] == pytest.approx([1 / rooms] * 2, abs=0.04)
+
+
+def test_pilot_v1_flaw_is_reproduced_only_on_request():
+    dsa = get_task("dsa")
+    old = [dsa.generate(2, random.Random(s), balanced=False) for s in range(30)]
+    assert all(p.answer == p.params["start"] for p in old)
+    with pytest.raises(ValueError, match=">= 4"):
+        dsa.generate(3, random.Random(0))
+
+
+def test_options_for_an_absent_task_are_refused():
+    with pytest.raises(ValueError, match="task_options"):
+        DatasetSpec.from_dict({**SPEC, "task_options": {"dsa": {"balanced": False}}})
 
 
 def test_slt_values_stay_in_range():
