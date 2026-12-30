@@ -18,7 +18,8 @@ Decisions and problems are logged by date in [report/LOG.md](report/LOG.md).
 **Pilot result:** with two 3B models and 36 puzzles each, no gap to English was statistically
 significant. The pilot could only have detected gaps of about 30 points, and one of its three
 tasks turned out to reward guessing. See the report before citing any number. That task is
-fixed in the `pilot-v2` dataset, which has not been run yet.
+fixed in the `pilot-v2` dataset, which has not been run yet. The other two can also be partly
+guessed at these low levels, so `pilot-v2` needs further changes before use.
 
 ## Tasks
 
@@ -87,8 +88,9 @@ raw responses, so a scoring change never needs new inference. `indicbench list` 
 ```
 configs/            dataset and run specifications
 data/pilot-v1/      the dataset behind the reported pilot; one task is flawed
-data/pilot-v2/      the corrected dataset; use this one
+data/pilot-v2/      fixes one task; the others still have shortcuts (see the log)
 report/             research report, log, figures, translation review sheets
+scripts/            shortcut audit
 runs/pilot-v1/      raw responses, metrics and figures behind the reported results
 src/indicbench/     tasks/, templates/, models/, and the pipeline modules
 tests/

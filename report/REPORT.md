@@ -300,8 +300,37 @@ puzzles per model), accuracy was:
 | Qwen2.5-3B | 33% | 21% | 17% |
 | Llama-3.2-3B | 42% | 50% | 17% |
 
-This is the most useful lead for a larger run. It is not a result: the split was chosen after
-seeing the data, and the samples are very small.
+This is not a result: the split was chosen after seeing the data, and the samples are very
+small. It is also weaker than it looks, for the reason below.
+
+**The remaining tasks can be shortcut too.** `scripts/shortcut_audit.py` scores simple rules on
+newly generated puzzles, without any model. At the levels used in the pilot (and in `pilot-v2`):
+
+| Task and level | Rule that skips the reasoning | Rule is right | Random guess |
+|---|---|---|---|
+| Tournament, 2 matches | List players in the order they are first mentioned | 50% | 17% |
+| Tournament, 4 matches | The same | 20% | 4% |
+| Tournament, 7 matches | The same | 5% | 0.8% |
+| Shortest path, 8 edges | Go through the source's best-connected contact | 34% | 20% |
+| Shortest path, 10 edges | The same | 45% | 20% |
+| Shortest path, 12 edges | The same | 51% | 20% |
+
+Every shortest path in the pilot has exactly one person between source and target, so the three
+levels differ only in the number of extra links, and this rule gets *better* at the "hard" level.
+
+For shortest path, the random guess names any of the other five people as the one in between.
+
+In tournament ranking, the English advantage sits almost entirely in puzzles that reading order
+already solves. The table pools both models. "Reading order" means listing players by first
+mention, or all winners and then all losers.
+
+| Tournament puzzles | English | Hindi | Bengali |
+|---|---|---|---|
+| Reading order gives the right answer | 9 of 12 | 6 of 12 | 2 of 12 |
+| Reading order gives a wrong answer | 4 of 12 | 3 of 12 | 3 of 12 |
+
+So the lower Bengali score may reflect less use of a shortcut, not weaker reasoning. The
+samples are too small to decide.
 
 **The answer format was not the obstacle.** Every answer was parsed and none was cut off, so
 the wrong answers are wrong in content. In tournament ranking, some answers did not list each
@@ -327,22 +356,27 @@ cannot show that one causes the other.
    section 4.1. A gap that is not significant here has not been shown to be absent.
 3. **One task did not work.** In `pilot-v1`, the state automaton rewards naming the starting room
    (section 5). The corrected version has not been run on any model.
-4. **Two small, quantised models.** The results say nothing about larger models or about models
+4. **All pilot tasks can be partly guessed.** See the shortcut tables in section 5. `pilot-v2`
+   corrects only the state automaton.
+5. **Two small, quantised models.** The results say nothing about larger models or about models
    trained for Indian languages, such as Sarvam's.
-5. **Answer-only prompts.** The models had to answer without written reasoning, which favours
+6. **Answer-only prompts.** The models had to answer without written reasoning, which favours
    guessing and shortcuts. Results with step-by-step reasoning may differ.
-6. **Narrow difficulty range.** Three low levels per task are too few for the SMD analysis, and
+7. **Narrow difficulty range.** Three low levels per task are too few for the SMD analysis, and
    the easy/medium/hard labels are relative to this pilot only.
-7. **English instructions.** Hindi and Bengali prompts are mixed-language, so the pilot does not
+8. **English instructions.** Hindi and Bengali prompts are mixed-language, so the pilot does not
    measure fully native use.
-8. **Synthetic tasks.** As the XLGoBench authors note, a gap here is sufficient evidence of a
+9. **Synthetic tasks.** As the XLGoBench authors note, a gap here is sufficient evidence of a
    cross-lingual gap, but its absence is not evidence of equal ability on real tasks.
-9. **Length and language are confounded.** Hindi and Bengali prompts use more tokens, so the
+10. **Length and language are confounded.** Hindi and Bengali prompts use more tokens, so the
    pilot cannot separate the effect of language from that of longer input.
 
 ## 7. Next steps
 
-1. Run the corrected pilot dataset (`configs/run_pilot_v2.yaml`).
+1. Correct the other tasks before any further run. Tournament ranking needs puzzles that reading
+   order and win counts do not solve; shortest path needs longer paths at higher levels; the
+   probabilistic automaton needs puzzles where the likeliest single path is not enough; linear
+   transforms should start at about 5 transactions.
 2. Have two native speakers per language complete the [review sheets](audit/).
 3. Run `configs/dataset_full.yaml` (five tasks, six levels, 50 items per cell, step-by-step
    reasoning) on larger models, after calibrating the levels on English.

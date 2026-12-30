@@ -74,3 +74,24 @@ Decisions, problems and dead ends, in order. Add new entries at the bottom.
   stand as reported.
 - Lesson: score simple guessing rules on every new task before running models on it. This has
   been done only for the state automaton so far.
+
+## 2026-12-30: shortcut audit of the other four tasks
+
+Rules that skip the intended reasoning were scored on new puzzles with
+`scripts/shortcut_audit.py`, at the pilot levels and those of `dataset_full.yaml`.
+
+- **Tournament ranking: flawed at low levels.** Reading order is right in 50% of puzzles with 2
+  matches. Ranking by wins minus losses is right in 100%, 49% and 55% of puzzles with 6, 12 and
+  25 matches, because almost every pair has played. No rule works from 50 matches.
+- **Shortest path: flawed below 15 edges.** Every answer has one intermediate person, and the
+  source's best-connected contact is right 34% to 51% of the time. At 15 edges the best rule
+  scores 12%, at 20 edges 1%, and at 25 or more edges none works.
+- **Probabilistic automaton: weak at every level.** Following only the likeliest path and
+  naming both final exits is right in 63% (4 rooms) to 37% (20 and 30 rooms) of puzzles. That
+  still takes real path following, but not the comparison of probabilities the task is meant to
+  test. The fixed three-step sequence is the cause. This task has not been run on any model.
+- **Linear transforms: sound from 5 transactions.** Taking entries in the listed order is right
+  100%, 51% and 16% of the time with 1, 2 and 3 transactions, and about 1% with 5.
+- In the pilot, the English advantage in tournament ranking is concentrated in puzzles that
+  reading order solves. The report now says so.
+- Generators and datasets are unchanged. The next version should fix these points together.
